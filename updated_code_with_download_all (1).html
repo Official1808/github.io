@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact VCF Generator</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #6366f1;
+            --secondary: #10b981;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --gray: #94a3b8;
+            --gray-light: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f1f5f9;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .subtitle {
+            color: var(--gray);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .app-container {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+        }
+
+        .upload-section {
+            border: 2px dashed var(--gray-light);
+            border-radius: 0.5rem;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-section:hover {
+            border-color: var(--primary-light);
+            background-color: rgba(79, 70, 229, 0.05);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-light);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background-color: var(--gray-light);
+            color: var(--dark);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--gray);
+            color: white;
+        }
+
+        .controls-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--dark);
+        }
+
+        input, select {
+            padding: 0.75rem;
+            border: 1px solid var(--gray-light);
+            border-radius: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .preview-section {
+            margin-top: 2rem;
+            display: none;
+        }
+
+        .contacts-count {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            text-align: center;
+            padding: 1rem;
+            background-color: var(--light);
+            border-radius: 0.5rem;
+        }
+
+        .result-section {
+            margin-top: 2rem;
+            display: none;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .vcf-card {
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--gray-light);
+            transition: all 0.3s ease;
+        }
+
+        .vcf-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .vcf-title {
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        .vcf-info {
+            color: var(--gray);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background-color: var(--secondary);
+            color: white;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 2rem 0;
+        }
+
+        .spinner {
+            width: 3rem;
+            height: 3rem;
+            border: 5px solid var(--gray-light);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .textarea-preview {
+            width: 100%;
+            height: 200px;
+            padding: 1rem;
+            border: 1px solid var(--gray-light);
+            border-radius: 0.5rem;
+            font-family: monospace;
+            resize: none;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .alert-success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .alert-error {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .controls-section {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Contact VCF Generator</h1>
+            <p class="subtitle">Convert text files of phone numbers into organized VCF contacts with customizable naming and batch sizes</p>
+        </header>
+
+        <div class="app-container">
+            <div class="upload-section" id="dropZone">
+                <div class="upload-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                        <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/>
+                    </svg>
+                </div>
+                <h3>Drag & Drop your text file here</h3>
+                <p>or</p>
+                <input type="file" id="fileInput" class="file-input" accept=".txt">
+                <label for="fileInput" class="btn">Select File</label>
+            </div>
+
+            <div class="alert alert-error" id="errorAlert"></div>
+
+            <div class="controls-section">
+                <div class="control-group">
+                    <label for="baseName">Contact Name Pattern:</label>
+                    <input type="text" id="baseName" placeholder="e.g., ax-">
+                </div>
+                <div class="control-group">
+                    <label for="batchSize">Contacts per VCF file:</label>
+                    <input type="number" id="batchSize" placeholder="e.g., 30" min="1" value="30">
+                </div>
+            </div>
+
+            <div class="preview-section" id="previewSection">
+                <div class="contacts-count" id="contactsCount"></div>
+                <h3>File Preview:</h3>
+                <textarea id="filePreview" class="textarea-preview" readonly></textarea>
+                <div style="text-align: center; margin-top: 1rem;">
+                    <button id="generateBtn" class="btn">Generate VCF Files</button>
+                    <button id="clearBtn" class="btn btn-secondary">Clear</button>
+                </div>
+            </div>
+
+            <div class="loading" id="loadingIndicator">
+                <div class="spinner"></div>
+                <p>Generating VCF files...</p>
+            </div>
+
+            <div class="result-section" id="resultSection">
+                <div class="alert alert-success" id="successAlert"></div>
+                <h2>Generated VCF Files</h2>
+<div style="text-align: right; margin-bottom: 1rem;">
+    <button class="btn" id="downloadAllBtn">Download All Sets</button>
+    <button class="btn btn-secondary" id="downloadAllZipBtn">Download All Sets (ZIP File)</button>
+</div>
+
+                <div class="result-grid" id="resultGrid"></div>
+            </div>
+        </div>
+
+        <footer>
+            <p>VCF Contact Generator &copy; 2023 | All contacts are automatically named in sequential order</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('fileInput');
+            const dropZone = document.getElementById('dropZone');
+            const previewSection = document.getElementById('previewSection');
+            const filePreview = document.getElementById('filePreview');
+            const contactsCount = document.getElementById('contactsCount');
+            const baseName = document.getElementById('baseName');
+            const batchSize = document.getElementById('batchSize');
+            const generateBtn = document.getElementById('generateBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const resultSection = document.getElementById('resultSection');
+            const resultGrid = document.getElementById('resultGrid');
+            const errorAlert = document.getElementById('errorAlert');
+            const successAlert = document.getElementById('successAlert');
+
+            let contactsData = [];
+            let generatedVCFs = [];
+
+            // Handle drag and drop
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, highlight, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, unhighlight, false);
+            });
+
+            function highlight() {
+                dropZone.classList.add('highlight');
+            }
+
+            function unhighlight() {
+                dropZone.classList.remove('highlight');
+            }
+
+            dropZone.addEventListener('drop', handleDrop, false);
+
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length) {
+                    handleFiles(files);
+                }
+            }
+
+            fileInput.addEventListener('change', function() {
+                handleFiles(this.files);
+            });
+
+            function handleFiles(files) {
+                const file = files[0];
+                if (!file.name.endsWith('.txt')) {
+                    showError('Please upload a .txt file');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const content = e.target.result;
+                        // Parse contacts - assuming one per line
+                        contactsData = content.split('\n')
+                            .map(line => line.trim())
+                            .filter(line => line.length > 0)
+                            .map(line => {
+                                // Simple validation - you might want to enhance this
+                                if (/^[\d\+\(\)\- ]+$/.test(line)) {
+                                    return { number: line };
+                                }
+                                return null;
+                            })
+                            .filter(contact => contact !== null);
+
+                        if (contactsData.length === 0) {
+                            showError('No valid phone numbers found in the file');
+                            return;
+                        }
+
+                        filePreview.value = content;
+                        contactsCount.textContent = `Found ${contactsData.length} contacts in the file`;
+                        previewSection.style.display = 'block';
+                        hideError();
+                    } catch (err) {
+                        showError('Error processing file: ' + err.message);
+                    }
+                };
+                reader.readAsText(file);
+            }
+
+            generateBtn.addEventListener('click', function() {
+                if (contactsData.length === 0) {
+                    showError('No contacts to process');
+                    return;
+                }
+
+                const namePattern = baseName.value.trim();
+                if (namePattern === '') {
+                    showError('Please enter a contact name pattern');
+                    return;
+                }
+
+                const batch = parseInt(batchSize.value);
+                if (isNaN(batch) || batch <= 0) {
+                    showError('Invalid batch size');
+                    return;
+                }
+
+                loadingIndicator.style.display = 'block';
+                resultSection.style.display = 'none';
+                resultGrid.innerHTML = '';
+                generatedVCFs = [];
+
+                setTimeout(() => {
+                    try {
+                        generateVCFs(namePattern, batch);
+                    } catch (err) {
+                        showError('Error generating VCFs: ' + err.message);
+                    } finally {
+                        loadingIndicator.style.display = 'none';
+                    }
+                }, 100);
+            });
+
+            function generateVCFs(namePattern, batchSize) {
+                const totalContacts = contactsData.length;
+                const batchCount = Math.ceil(totalContacts / batchSize);
+                generatedVCFs = [];
+
+                for (let batchIndex = 0; batchIndex < batchCount; batchIndex++) {
+                    const start = batchIndex * batchSize;
+                    const end = Math.min(start + batchSize, totalContacts);
+                    const batchContacts = contactsData.slice(start, end);
+                    
+                    const vcfContent = generateVCFContent(batchContacts, namePattern, start);
+                    const vcfBlob = new Blob([vcfContent], { type: 'text/x-vcard' });
+                    const vcfUrl = URL.createObjectURL(vcfBlob);
+                    
+                    generatedVCFs.push({
+                        url: vcfUrl,
+                        name: `Contacts_${batchIndex + 1}_${start + 1}-${end}.vcf`,
+                        count: batchContacts.length,
+                        start: start + 1,
+                        end: end
+                    });
+                }
+
+                displayResults(namePattern);
+            }
+
+            function generateVCFContent(contacts, namePattern, startIndex) {
+                let vcfContent = '';
+                
+                contacts.forEach((contact, index) => {
+                    const contactName = `${namePattern}${startIndex + index + 1}`;
+                    
+                    // Basic VCF format
+                    vcfContent += `BEGIN:VCARD\n`;
+                    vcfContent += `VERSION:3.0\n`;
+                    vcfContent += `FN:${contactName}\n`;
+                    vcfContent += `TEL;TYPE=CELL:${contact.number}\n`;
+                    vcfContent += `END:VCARD\n\n`;
+                });
+                
+                return vcfContent;
+            }
+
+            function displayResults(namePattern) {
+                resultGrid.innerHTML = '';
+                
+                generatedVCFs.forEach((vcf, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'vcf-card';
+                    
+                    card.innerHTML = `
+                        <div class="vcf-title">Batch ${index + 1}</div>
+                        <div class="vcf-info">
+                            Contacts ${vcf.start} to ${vcf.end}<br>
+                            ${vcf.count} contacts total
+                        </div>
+                        <div>
+                            <span class="status-badge">Ready</span>
+                        </div>
+                        <div style="margin-top: 1rem;">
+                            <a href="${vcf.url}" download="${vcf.name}" class="btn">Download</a>
+                        </div>
+                    `;
+                    
+                    resultGrid.appendChild(card);
+                });
+                
+                successAlert.textContent = `Generated ${generatedVCFs.length} VCF files with contact names ${namePattern}1 to ${namePattern}${contactsData.length}`;
+                successAlert.style.display = 'block';
+                
+                resultSection.style.display = 'block';
+            }
+
+            clearBtn.addEventListener('click', function() {
+                fileInput.value = '';
+                filePreview.value = '';
+                contactsData = [];
+                previewSection.style.display = 'none';
+                resultSection.style.display = 'none';
+                hideError();
+            });
+
+            function showError(message) {
+                errorAlert.textContent = message;
+                errorAlert.style.display = 'block';
+            }
+
+            function hideError() {
+                errorAlert.style.display = 'none';
+            }
+
+            // Clean up object URLs when page unloads
+            
+document.getElementById('downloadAllBtn').addEventListener('click', function () {
+    if (generatedVCFs.length === 0) {
+        alert('No VCF files available to download.');
+        return;
+    }
+
+    // Download each VCF individually
+    generatedVCFs.forEach(vcf => {
+        const a = document.createElement('a');
+        a.href = vcf.url;
+        a.download = vcf.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    });
+});
+
+document.getElementById('downloadAllZipBtn').addEventListener('click', function () {
+    if (generatedVCFs.length === 0) {
+        alert('No VCF files available to zip.');
+        return;
+    }
+
+    const zip = new JSZip();
+
+    const downloadPromises = generatedVCFs.map((vcf) => {
+        return fetch(vcf.url)
+            .then(res => res.blob())
+            .then(blob => {
+                zip.file(vcf.name, blob);
+            });
+    });
+
+    Promise.all(downloadPromises).then(() => {
+        zip.generateAsync({ type: "blob" })
+            .then(content => {
+                saveAs(content, "All_Contacts_Sets.zip");
+            });
+    });
+});
+
+
+window.addEventListener('beforeunload', function() {
+                generatedVCFs.forEach(vcf => {
+                    URL.revokeObjectURL(vcf.url);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
